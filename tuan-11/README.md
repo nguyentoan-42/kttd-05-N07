@@ -1,4 +1,4 @@
-Thư viện hỗ trợ xuất báo cáo html
+Cài thư viện hỗ trợ xuất báo cáo html
 ```bash
 pip install pytest-html pytest-repeat
 ```
