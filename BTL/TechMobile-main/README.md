@@ -165,6 +165,7 @@ http://127.0.0.1:3000
 
 ```bash
 npm.cmd run dev
+npm.cmd run server
 ```
 
 Frontend sẽ chạy tại:
