@@ -1,5 +1,5 @@
-import re
-from urllib.parse import parse_qs, urlparse
+import re    # Thư viện biểu thức chính quy (regex) để khớp và trích xuất chuỗi (như mã đơn hàng, tồn kho)
+from urllib.parse import parse_qs, urlparse    # Phân tích URL thành path và query params (dạng dict)
 
 import pytest
 from selenium.webdriver import ActionChains
