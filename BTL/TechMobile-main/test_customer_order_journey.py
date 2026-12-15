@@ -24,10 +24,11 @@ CUSTOMER_PHONE = "0987654321"
 CUSTOMER_ADDRESS = "Hà Nội"
 SECOND_SAMSUNG_NAME = "Samsung Galaxy Z Flip7 5G"
 WAIT_SECONDS = 12
-HISTORY_CARD = "main .card.shadow-sm.mb-4"
+HISTORY_CARD = "main .card.shadow-sm.mb-4"  # CSS selector trỏ tới từng thẻ đơn hàng trong lịch sử đơn
 
 
 def wait_for(driver, condition, timeout=WAIT_SECONDS, message=""):
+    # Hàm tiện ích chờ một điều kiện WebDriverWait thỏa mãn, tự bỏ qua StaleElementReferenceException
     return WebDriverWait(
         driver,
         timeout,
@@ -36,6 +37,7 @@ def wait_for(driver, condition, timeout=WAIT_SECONDS, message=""):
 
 
 def wait_for_path(driver, path, query=None):
+    # Hàm chờ URL hiện tại khớp với đường dẫn (path) và tùy chọn tham số truy vấn (query)
     def matches_url(current_driver):
         parsed = urlparse(current_driver.current_url)
         if parsed.path != path:
@@ -48,6 +50,7 @@ def wait_for_path(driver, path, query=None):
 
 
 def wait_for_product_page(driver, product_name):
+    # Hàm chờ trang chi tiết sản phẩm (/products/<id>) tải xong và hiển thị đúng tên sản phẩm
     wait_for(
         driver,
         lambda current_driver: re.fullmatch(
@@ -62,6 +65,7 @@ def wait_for_product_page(driver, product_name):
 
 
 def find(driver, selector):
+    # Hàm tìm và trả về phần tử DOM theo CSS selector sau khi chờ phần tử xuất hiện
     return wait_for(
         driver,
         lambda current_driver: current_driver.find_element(By.CSS_SELECTOR, selector),
@@ -70,6 +74,7 @@ def find(driver, selector):
 
 
 def click(driver, selector):
+    # Hàm chờ phần tử theo CSS selector có thể click rồi di chuột tới và bấm click
     def click_when_ready(current_driver):
         button = EC.element_to_be_clickable((By.CSS_SELECTOR, selector))(
             current_driver
@@ -83,10 +88,12 @@ def click(driver, selector):
 
 
 def click_element(driver, element):
+    # Hàm bấm click trực tiếp vào một WebElement đã lấy được bằng ActionChains
     ActionChains(driver).move_to_element(element).click().perform()
 
 
 def click_text(driver, tag, label, root=None):
+    # Hàm tìm phần tử theo thẻ HTML và nội dung chữ khớp label (đang bật) rồi bấm click
     def try_click(_):
         for element in (root or driver).find_elements(By.TAG_NAME, tag):
             if element.text.strip() == label and element.is_enabled():
@@ -98,14 +105,17 @@ def click_text(driver, tag, label, root=None):
 
 
 def click_button(driver, label, root=None):
+    # Hàm bấm nút <button> theo nhãn hiển thị (tùy chọn giới hạn trong phần tử gốc root)
     click_text(driver, "button", label, root)
 
 
 def click_link(driver, label, root=None):
+    # Hàm bấm liên kết <a> theo nhãn hiển thị (tùy chọn giới hạn trong phần tử gốc root)
     click_text(driver, "a", label, root)
 
 
 def has_button(root, label):
+    # Hàm kiểm tra xem trong phạm vi root có tồn tại nút <button> nào mang nhãn label hay không
     return any(
         button.text.strip() == label
         for button in root.find_elements(By.TAG_NAME, "button")
@@ -113,18 +123,21 @@ def has_button(root, label):
 
 
 def accept_alert(driver, expected_text):
+    # Hàm chờ hộp thoại alert xuất hiện, kiểm tra nội dung khớp expected_text và bấm OK
     alert = wait_for(driver, EC.alert_is_present())
     assert expected_text in alert.text
     alert.accept()
 
 
 def fill(driver, selector, value):
+    # Hàm xóa nội dung hiện tại của ô nhập liệu theo selector và điền giá trị value mới
     field = find(driver, selector)
     field.clear()
     field.send_keys(value)
 
 
 def wait_for_toast(driver, text):
+    # Hàm chờ thông báo toast xuất hiện trong #toastContainer có chứa chuỗi text
     def toast_is_visible(current_driver):
         return any(
             text.lower() in toast.text.lower()
@@ -137,6 +150,7 @@ def wait_for_toast(driver, text):
 
 
 def card_with_text(driver, selector, text):
+    # Hàm tìm thẻ card khớp CSS selector có chứa nội dung text, hoặc báo lỗi nếu không thấy
     for card in driver.find_elements(By.CSS_SELECTOR, selector):
         if text in card.text:
             return card
@@ -144,12 +158,14 @@ def card_with_text(driver, selector, text):
 
 
 def order_id_from_history_card(card):
+    # Hàm trích xuất mã đơn hàng gồm 13 chữ số từ nội dung thẻ lịch sử đơn hàng
     match = re.search(r"Đơn hàng #(\d{13})(?!\d)", card.text)
     assert match, f"Could not find order number in: {card.text}"
     return match.group(1)
 
 
 def catalog_card_for(driver, product_name):
+    # Hàm tìm thẻ sản phẩm (.product-card) trên danh mục có tên trùng khớp product_name
     for card in driver.find_elements(By.CSS_SELECTOR, ".product-card"):
         name = card.find_element(By.CSS_SELECTOR, ".product-name").text.strip()
         if name == product_name:
@@ -158,6 +174,7 @@ def catalog_card_for(driver, product_name):
 
 
 def click_in_card(driver, product_name, selector):
+    # Hàm tìm card của sản phẩm product_name rồi bấm vào phần tử con khớp selector bên trong card
     def try_click(current_driver):
         card = catalog_card_for(current_driver, product_name)
         click_element(
@@ -169,6 +186,7 @@ def click_in_card(driver, product_name, selector):
 
 
 def cart_item_quantity(driver, product_name):
+    # Hàm lấy chuỗi số lượng hiện tại của một sản phẩm trên trang giỏ hàng
     card = card_with_text(driver, "main .card", product_name)
     return card.find_element(
         By.XPATH, ".//button[normalize-space(.)='+']/preceding-sibling::span"
@@ -176,6 +194,7 @@ def cart_item_quantity(driver, product_name):
 
 
 def version_buttons(driver):
+    # Hàm lấy danh sách các nút chọn phiên bản dung lượng trên trang chi tiết sản phẩm
     option_groups = driver.find_elements(
         By.CSS_SELECTOR, ".detail-info-box .detail-options"
     )
@@ -183,6 +202,7 @@ def version_buttons(driver):
 
 
 def version_button(driver, capacity):
+    # Hàm tìm nút phiên bản có chứa mức dung lượng capacity (ví dụ: 256GB, 512GB)
     for button in version_buttons(driver):
         if capacity in button.text:
             return button
@@ -190,6 +210,7 @@ def version_button(driver, capacity):
 
 
 def choose_version(driver, capacity):
+    # Hàm bấm chọn phiên bản dung lượng capacity và chờ trạng thái aria-pressed thành "true"
     click_element(driver, version_button(driver, capacity))
     wait_for(
         driver,
@@ -202,12 +223,14 @@ def choose_version(driver, capacity):
 
 
 def color_buttons(driver):
+    # Hàm lấy danh sách các nút chọn màu sắc sản phẩm trên trang chi tiết
     return driver.find_elements(
         By.CSS_SELECTOR, ".detail-options button.option-btn[aria-label]"
     )
 
 
 def select_available_variant(driver):
+    # Hàm duyệt các tổ hợp phiên bản và màu sắc để chọn biến thể còn hàng, kích hoạt nút mua
     for index in range(len(version_buttons(driver))):
         click_element(driver, version_buttons(driver)[index])
         for color in color_buttons(driver):
@@ -218,11 +241,13 @@ def select_available_variant(driver):
 
 
 def buy_now(driver):
+    # Hàm bấm nút mua ngay (.detail-buy-btn) khi đang kích hoạt và chờ toast thêm vào giỏ
     click(driver, ".detail-buy-btn:enabled")
     wait_for_toast(driver, "vào giỏ")
 
 
 def login(driver, account, password, home_path):
+    # Hàm đăng nhập vào hệ thống bằng tài khoản/mật khẩu, xác nhận alert và chờ tới home_path
     wait_for_path(driver, "/login")
     fill(driver, 'input[name="account"]', account)
     fill(driver, 'input[name="password"]', password)
@@ -241,17 +266,20 @@ def login(driver, account, password, home_path):
 
 
 def logout(driver):
+    # Hàm bấm đăng xuất, xác nhận hộp thoại cảnh báo và chờ chuyển về trang /login
     click_button(driver, "Đăng xuất")
     accept_alert(driver, "Bạn có chắc muốn đăng xuất không?")
     wait_for_path(driver, "/login")
 
 
 def open_cart(driver):
+    # Hàm mở trang giỏ hàng (/cart) thông qua nút "Xem giỏ hàng" trên #cartMiniPanel
     click_button(driver, "Xem giỏ hàng", find(driver, "#cartMiniPanel"))
     wait_for_path(driver, "/cart")
 
 
 def go_to_checkout(driver):
+    # Hàm bấm liên kết đi tới trang thanh toán (/checkout) và chờ chuyển trang
     checkout_link = wait_for(
         driver,
         EC.element_to_be_clickable((By.CSS_SELECTOR, 'a[href="/checkout"]')),
@@ -261,6 +289,7 @@ def go_to_checkout(driver):
 
 
 def add_samsung_to_cart(driver):
+    # Hàm tìm kiếm "samsung", chọn sản phẩm thứ 2 (Samsung Galaxy Z Flip7 5G) và thêm vào giỏ khi chưa đăng nhập
     driver.get(BASE_URL)
     wait_for_path(driver, "/")
     fill(driver, ".navbar-search-input", "samsung")
@@ -297,6 +326,7 @@ def add_samsung_to_cart(driver):
 
 
 def checkout_as_guest(driver):
+    # Hàm kiểm tra khách vãng lai mở giỏ hàng, vào thanh toán và bị chuyển hướng về /login khi bấm đặt hàng
     click(driver, ".navbar-brand-box")
     wait_for_path(driver, "/")
     open_cart(driver)
@@ -306,6 +336,7 @@ def checkout_as_guest(driver):
 
 
 def register(driver):
+    # Hàm đăng ký tài khoản khách hàng mới (hoặc chuyển về /login nếu tài khoản đã tồn tại)
     driver.get(f"{BASE_URL}/register")
     wait_for_path(driver, "/register")
     fill(driver, 'input[name="fullName"]', CUSTOMER_NAME)
@@ -330,6 +361,7 @@ def register(driver):
 
 
 def place_first_order(driver, product_name):
+    # Hàm đặt đơn hàng đầu tiên với ghi chú "case #1", kiểm tra hóa đơn, giả lập in hóa đơn và trả về mã đơn
     open_cart(driver)
     wait_for(
         driver,
@@ -381,6 +413,7 @@ def place_first_order(driver, product_name):
 
 
 def staff_deliver_order(driver, order_id):
+    # Hàm cho nhân viên xử lý đơn hàng qua các trạng thái: Đã xác nhận -> Đang giao hàng -> Đã giao hàng
     click(driver, 'a[href="/admin/orders"]')
     wait_for_path(driver, "/admin/orders")
     selector = f'[data-order-id="{order_id}"]'
@@ -401,6 +434,7 @@ def staff_deliver_order(driver, order_id):
 
 
 def receive_and_review(driver, order_id):
+    # Hàm cho khách hàng xác nhận đã nhận hàng (Hoàn thành) và gửi đánh giá 4 sao kèm bình luận
     click(driver, 'a[href="/orders"]')
     wait_for_path(driver, "/orders")
     label = f"#{order_id}"
@@ -423,6 +457,7 @@ def receive_and_review(driver, order_id):
 
 
 def update_profile(driver):
+    # Hàm cập nhật thông tin tài khoản trên trang /profile và xác nhận thông báo lưu thành công
     click(driver, 'a[href="/profile"]')
     wait_for_path(driver, "/profile")
     wait_for(
@@ -437,6 +472,7 @@ def update_profile(driver):
 
 
 def check_iphone_out_of_stock(driver):
+    # Hàm kiểm tra trạng thái "Hết hàng" và nút mua bị vô hiệu hóa trên iPhone 15 Pro Max bản 512GB
     click(driver, ".navbar-brand-box")
     wait_for_path(driver, "/")
     click_in_card(driver, "iPhone 15 Pro Max", ".product-name")
@@ -482,6 +518,7 @@ def check_iphone_out_of_stock(driver):
 
 
 def compare_xiaomi(driver):
+    # Hàm lọc hãng Xiaomi, chọn Xiaomi 14 Ultra và Xiaomi 14 Pro để so sánh RAM (16GB, 12GB) rồi đóng modal
     click_button(driver, "Xiaomi")
     products = ["Xiaomi 14 Ultra", "Xiaomi 14 Pro"]
     wait_for(
@@ -530,6 +567,7 @@ def compare_xiaomi(driver):
 
 
 def order_from_wishlist(driver):
+    # Hàm thêm sản phẩm Xiaomi vào wishlist, chọn mẫu tồn kho >= 2, tăng số lượng lên 2, áp mã SALE10 và đặt đơn
     product_names = wait_for(
         driver,
         lambda current_driver: [
@@ -677,6 +715,7 @@ def order_from_wishlist(driver):
 
 
 def cancel_order(driver, order_id):
+    # Hàm hủy đơn hàng theo order_id với lý do "nhầm số lượng" và kiểm tra trạng thái "Đã hủy"
     label = f"#{order_id}"
     click_button(
         driver, "Hủy đơn hàng", card_with_text(driver, HISTORY_CARD, label)
@@ -698,6 +737,7 @@ def cancel_order(driver, order_id):
 
 @pytest.fixture
 def driver():
+    # Fixture khởi tạo trình duyệt Chrome với cấu hình kích thước và tắt cảnh báo mật khẩu, rồi đóng sau test
     options = webdriver.ChromeOptions()
     options.add_argument("--window-size=1440,1000")
     # Tắt popup "mật khẩu bị lộ" của Chrome khi đăng nhập bằng 123123.
@@ -715,6 +755,7 @@ def driver():
 
 
 def test_customer_purchase_staff_delivery_and_second_order_cancel(driver):
+    # Hàm test E2E tích hợp toàn bộ luồng mua hàng, giao nhận, đánh giá, so sánh, đặt từ wishlist và hủy đơn
     product_name = add_samsung_to_cart(driver)
     checkout_as_guest(driver)
     register(driver)
